@@ -1,0 +1,34 @@
+{
+    "algebra": {
+        "estado": "Aprobado",
+        "notas": [
+            7
+        ]
+    },
+    "ayed": {
+        "estado": "Aprobada",
+        "notas": [
+            10,
+            8,
+            9
+        ]
+    },
+    "analisis": {
+        "estado": "Desaprobado",
+        "notas": [
+            3
+        ]
+    },
+    "matematica discreta 1": {
+        "estado": "Aprobado",
+        "notas": [
+            4
+        ]
+    },
+    "fisica": {
+        "estado": "Aprobado",
+        "notas": [
+            10
+        ]
+    }
+}

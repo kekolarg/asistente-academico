@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistente Académico Cordobés</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .chat-container {
+      width: 100%;
+      flex: 1;
+      height: 100%;
+      background: #1e293b;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    .header {
+      padding: 16px 20px;
+      background: #0284c7;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #334155;
+      color: #f1f5f9;
+      border-bottom-left-radius: 4px;
+    }
+    .input-area {
+      display: flex;
+      padding: 12px;
+      gap: 8px;
+      background: #0f172a;
+    }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 1rem;
+      outline: none;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #0284c7;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .app {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 920px;
+      height: 90vh;
+      padding: 0 12px;
+    }
+    .sidebar {
+     width: 280px;
+     background: #1e293b;
+     border-radius: 16px;
+     padding: 18px;
+     overflow-y: auto;
+     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+   .sidebar h2 {
+     font-size: 1rem;
+     margin-bottom: 14px;
+     color: #38bdf8;
+    }
+    .materia-card {
+     background: #0f172a;
+     padding: 10px 12px;
+     border-radius: 10px;
+     margin-bottom: 10px;
+     font-size: 0.9rem;
+    }
+    .materia-card strong {
+      display: block;
+      text-transform: capitalize;
+      margin-bottom: 4px;
+    }
+    .estado-ok { color: #4ade80; }
+    .estado-mal { color: #f87171; }
+    button:hover { background: #0369a1; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+
+    .promedio-box {
+       background: #0f172a;
+       border: 1px solid #0284c7;
+       border-radius: 10px;
+       padding: 12px;
+       margin-bottom: 14px;
+       text-align: center;
+    }
+
+    .promedio-box span {
+       display: block;
+       font-size: 0.8rem;
+       color: #94a3b8;
+    }
+
+    .promedio-box strong {
+       font-size: 1.5rem;
+       color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+    <div class="app">
+      <aside class="sidebar">
+        <h2>Mis Materias</h2>
+        <div class="promedio-box">
+            <span>Promedio general</span>
+            <strong id="promedio-valor">--</strong>
+        </div>
+        <div id="lista-materias">Cargando...</div>
+      </aside>
+
+       <div class="chat-container">
+            <div class="header">Asistente Académico Cordobés</div>
+            <div class="messages" id="messages">
+              <div class="msg bot">¡Qué hacés, culiau! Decime qué necesitás ver de tus materias o notas.</div>
+            </div>
+           <form class="input-area" id="chat-form">
+             <input type="text" id="prompt" placeholder="Ej: qué promedio tengo..." autocomplete="off" required />
+             <button type="submit" id="send-btn">Enviar</button>
+          </form>                     
+        </div>
+    </div>
+
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("prompt");
+    const messages = document.getElementById("messages");
+    const sendBtn = document.getElementById("send-btn");
+
+    function agregarMensaje(texto, clase) {
+      const div = document.createElement("div");
+      div.className = `msg ${clase}`;
+      div.textContent = texto;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      agregarMensaje(prompt, "user");
+      input.value = "";
+      sendBtn.disabled = true;
+
+      const cargando = agregarMensaje("Pensando...", "bot");
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt }),
+        });
+
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+        const data = await res.json();
+        function formatearMarkdownSimple(texto) {
+        return texto
+           .replace(/&/g, "&amp;")
+           .replace(/</g, "&lt;")
+           .replace(/>/g, "&gt;")
+           .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        }
+
+    cargando.innerHTML = formatearMarkdownSimple(data.respuesta);
+    cargarMaterias();
+      } catch (err) {
+        cargando.textContent = `No me pude conectar con la API: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+
+    const listaMaterias = document.getElementById("lista-materias");
+
+    async function cargarMaterias() {
+        const promedioValor = document.getElementById("promedio-valor");
+        try {
+            const res = await fetch("http://127.0.0.1:8000/materias");
+            const data = await res.json();
+            const entries = Object.entries(data);
+            
+            if (!entries.length) {
+                listaMaterias.textContent = "Sin materias cargadas.";
+                promedioValor.textContent = "--";
+            return;
+            }
+            
+            const todasLasNotas = entries.flatMap(([, info]) => info.notas || []);
+            promedioValor.textContent = todasLasNotas.length
+                ? (todasLasNotas.reduce((a, b) => a + b, 0) / todasLasNotas.length).toFixed(2)
+                : "--";
+            
+            listaMaterias.innerHTML = entries
+                .map(([nombre, info]) => {
+                    const notasTxt = info.notas ? info.notas.join(", ") : "Sin notas";
+                    const claseEstado = info.estado.toLowerCase().startsWith("aprob")
+                       ? "estado-ok"
+                       : "estado-mal";
+                    return `
+                        <div class="materia-card">
+                            <strong>${nombre}</strong>
+                            <span class="${claseEstado}">${info.estado}</span> · Notas: ${notasTxt}
+                        </div>
+                    `;
+                })
+                .join("");
+            } catch {
+              listaMaterias.textContent = "No se pudo cargar.";  
+              promedioValor.textContent = "--";
+            }
+    }
+    cargarMaterias();
+  </script>
+</body>
+</html>
